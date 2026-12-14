@@ -10,6 +10,7 @@ open import Cubical.Foundations.Isomorphism
 open import Cubical.Foundations.Path
 open import Cubical.Foundations.Univalence
 open import Cubical.Foundations.Transport
+open import Cubical.Functions.FunExtEquiv
 open import Cubical.Data.Sigma
 
 private
@@ -108,3 +109,37 @@ FibrationStr B A = A → B
 
 Fibration : (B : Type ℓb) → (ℓ : Level) → Type (ℓ-max ℓb (ℓ-suc ℓ))
 Fibration {ℓb = ℓb} B ℓ = Σ[ A ∈ Type ℓ ] FibrationStr B A
+
+-- paths between fibrations are equivalences of the domains commuting with the maps
+
+_≡Equiv_ : {B : Type ℓb} (F G : Fibration B ℓ) → Type (ℓ-max ℓb ℓ)
+F ≡Equiv G = Σ[ e ∈ F .fst ≃ G .fst ] F .snd ≡ (G .snd ∘ equivFun e)
+
+Fibration≡≃≡Equiv : (F G : Fibration B ℓ) → (F ≡ G) ≃ (F ≡Equiv G)
+Fibration≡≃≡Equiv F G =
+  invEquiv (ΣPathTransport≃PathΣ F G)
+  ∙ₑ pathToEquiv (Σ-cong-snd λ p → transport→≡∘ (F .snd) (G .snd) p)
+  ∙ₑ Σ-cong-equiv-fst univalence
+
+-- post-composition of fibrations with a map, and its fibers
+
+postCompFibration : {ℓ ℓ' : Level} {A : Type ℓ'} → (A → B) → Fibration A ℓ → Fibration B ℓ
+postCompFibration h F = F .fst , h ∘ F .snd
+
+fiberPostCompFibration≃ : {ℓ ℓ' : Level} {A : Type ℓ'} (h : A → B) (G : Fibration B ℓ)
+                        → fiber (postCompFibration h) G ≃ ((y : G .fst) → fiber h (G .snd y))
+fiberPostCompFibration≃ {ℓ = ℓ} {A = A} h (Y , g) =
+  Σ-cong-equiv-snd (λ F → Fibration≡≃≡Equiv (postCompFibration h F) (Y , g))
+  ∙ₑ Σ-assoc-≃
+  ∙ₑ Σ-cong-equiv-snd (λ X → isoToEquiv swapIso)
+  ∙ₑ invEquiv Σ-assoc-≃
+  ∙ₑ Σ-contractFst (EquivContr Y)
+  ∙ₑ Σ-cong-equiv-snd (λ k → invEquiv funExtEquiv)
+  ∙ₑ invEquiv Σ-Π-≃
+  where
+  swapIso : {X : Type ℓ} → Iso (Σ[ k ∈ (X → A) ] Σ[ e ∈ X ≃ Y ] h ∘ k ≡ g ∘ equivFun e)
+                               (Σ[ e ∈ X ≃ Y ] Σ[ k ∈ (X → A) ] h ∘ k ≡ g ∘ equivFun e)
+  swapIso .Iso.fun (k , e , p) = e , k , p
+  swapIso .Iso.inv (e , k , p) = k , e , p
+  swapIso .Iso.sec _ = refl
+  swapIso .Iso.ret _ = refl
