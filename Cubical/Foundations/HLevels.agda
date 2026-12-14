@@ -635,6 +635,32 @@ isOfHLevelLift n = isOfHLevelRetract n lower lift λ _ → refl
 isOfHLevelLower : ∀ {ℓ ℓ'} (n : HLevel) {A : Type ℓ} → isOfHLevel n (Lift ℓ' A) → isOfHLevel n A
 isOfHLevelLower n = isOfHLevelRetract n lift lower λ _ → refl
 
+-- h-level of maps
+
+isPropIsOfHLevelFun : (n : HLevel) {B : Type ℓ'} (f : A → B) → isProp (isOfHLevelFun n f)
+isPropIsOfHLevelFun n f = isPropΠ λ _ → isPropIsOfHLevel n
+
+isOfHLevelFunSuc : (n : HLevel) {B : Type ℓ'} {f : A → B}
+                 → isOfHLevelFun n f → isOfHLevelFun (suc n) f
+isOfHLevelFunSuc n hf b = isOfHLevelSuc n (hf b)
+
+fiberCompIso : {B : Type ℓ'} {C : Type ℓ''} (g : B → C) (f : A → B) (c : C)
+             → Iso (fiber (g ∘ f) c) (Σ[ w ∈ fiber g c ] fiber f (w .fst))
+fiberCompIso g f c .fun (a , p) = (f a , p) , (a , refl)
+fiberCompIso g f c .inv ((b , q) , (a , r)) = a , cong g r ∙ q
+fiberCompIso g f c .sec ((b , q) , (a , r)) i =
+  (r i , symP (compPath-filler' (cong g r) q) i) , (a , λ j → r (i ∧ j))
+fiberCompIso g f c .ret (a , p) i = a , lUnit p (~ i)
+
+isOfHLevelFunComp : (n : HLevel) {B : Type ℓ'} {C : Type ℓ''} {g : B → C} {f : A → B}
+                  → isOfHLevelFun n g → isOfHLevelFun n f → isOfHLevelFun n (g ∘ f)
+isOfHLevelFunComp n {g = g} {f = f} hg hf c =
+  isOfHLevelRetractFromIso n (fiberCompIso g f c) (isOfHLevelΣ n (hg c) λ w → hf (w .fst))
+
+isOfHLevel→isOfHLevelFun : (n : HLevel) {B : Type ℓ'}
+                         → isOfHLevel n A → isOfHLevel (suc n) B → (f : A → B) → isOfHLevelFun n f
+isOfHLevel→isOfHLevelFun n hA hB f b = isOfHLevelΣ n hA λ a → isOfHLevelPath' n hB (f a) b
+
 ----------------------------
 
 -- More consequences of isProp and isContr

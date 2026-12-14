@@ -5,6 +5,7 @@ open import Cubical.Foundations.Function
 open import Cubical.Foundations.Equiv
 open import Cubical.Foundations.Equiv.Properties
 open import Cubical.Foundations.Equiv.HalfAdjoint
+open import Cubical.Foundations.Equiv.Fiberwise
 open import Cubical.Foundations.HLevels
 open import Cubical.Foundations.Isomorphism
 open import Cubical.Foundations.Path
@@ -131,6 +132,28 @@ hasPropFibers→isEmbedding {f = f} iP w x .equiv-proof p
 
   fx : fiber f (f x)
   fx = (x , refl)
+
+isEmbedding→isOfHLevelFun : (n : HLevel) → isEmbedding f → isOfHLevelFun (suc n) f
+isEmbedding→isOfHLevelFun n iE b = isProp→isOfHLevelSuc n (isEmbedding→hasPropFibers iE b)
+
+-- fibers of f have h-level n if those of its composite with an embedding do
+isOfHLevelFunRightFactor : (n : HLevel) {g : B → C} {f : A → B}
+                         → isEmbedding g → isOfHLevelFun n (g ∘ f) → isOfHLevelFun n f
+isOfHLevelFunRightFactor n {g = g} {f = f} iE hgf b =
+  isOfHLevelRespectEquiv n
+    (compEquiv (isoToEquiv (fiberCompIso g f (g b))) (Σ-contractFst isContrFiber))
+    (hgf (g b))
+  where
+  isContrFiber : isContr (fiber g (g b))
+  isContrFiber = (b , refl) , isEmbedding→hasPropFibers iE (g b) (b , refl)
+
+-- a map is an embedding if its path types are equivalent to those of its domain
+pathsEquiv→isEmbedding : ((x y : A) → (f x ≡ f y) ≃ (x ≡ y)) → isEmbedding f
+pathsEquiv→isEmbedding {f = f} e x y = isContrToUniv (λ x y → f x ≡ f y) (cong f) isContrTotal
+  where
+  isContrTotal : (x : _) → isContr (Σ[ y ∈ _ ] f x ≡ f y)
+  isContrTotal x =
+    isOfHLevelRespectEquiv 0 (Σ-cong-equiv-snd λ y → invEquiv (e x y)) (isContrSingl x)
 
 hasPropFibersOfImage→hasPropFibers : hasPropFibersOfImage f → hasPropFibers f
 hasPropFibersOfImage→hasPropFibers {f = f} fibImg y a b =
