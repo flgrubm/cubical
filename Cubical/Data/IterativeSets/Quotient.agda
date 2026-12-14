@@ -17,13 +17,23 @@ private
 
 module _ (x : V⁰ {ℓ}) (R : El⁰ x → El⁰ x → Type ℓ) where
 
+  private
+    classElements : (u : El⁰ x / R) → fiber [_] u → V⁰ {ℓ}
+    classElements u (a , _) = elements x a
+
+    opaque
+      isEmbedding-classElements : (u : El⁰ x / R) → isEmbedding (classElements u)
+      isEmbedding-classElements u =
+        isEmbedding-∘ (isEmbedding-elements x) (EmbeddingΣProp (λ a → squash/ [ a ] u) .snd)
+
   -- the equivalence class u as a subset of x
   eqClass⁰ : El⁰ x / R → V⁰ {ℓ}
   eqClass⁰ u = fromEmb E
     where
       E : Embedding (V⁰ {ℓ}) ℓ
       E .fst = fiber [_] u
-      E .snd = compEmbedding (Embedding-elements x) (EmbeddingΣProp (λ a → squash/ [ a ] u))
+      E .snd .fst = classElements u
+      E .snd .snd = isEmbedding-classElements u
 
   ∈eqClass⁰-≃ : (u : El⁰ x / R) (a : El⁰ x) → (elements x a ∈⁰ eqClass⁰ u) ≃ ([ a ] ≡ u)
   ∈eqClass⁰-≃ u a = propBiimpl→Equiv
@@ -32,12 +42,13 @@ module _ (x : V⁰ {ℓ}) (R : El⁰ x → El⁰ x → Type ℓ) where
       subst (λ c → [ c ] ≡ u) (isEmbedding→Inj (isEmbedding-elements x) b a q) p)
     (λ p → (a , p) , refl)
 
-  isEmbedding-eqClass⁰ : isEmbedding eqClass⁰
-  isEmbedding-eqClass⁰ = injEmbedding isSetV⁰ (λ {u} {v} → inj u v)
-    where
-      inj : (u v : El⁰ x / R) → eqClass⁰ u ≡ eqClass⁰ v → u ≡ v
-      inj = SQ.elimProp (λ u → isPropΠ2 λ v _ → squash/ u v) λ a v p →
-        ∈eqClass⁰-≃ v a .fst (subst (elements x a ∈⁰_) p (invEq (∈eqClass⁰-≃ [ a ] a) refl))
+  opaque
+    isEmbedding-eqClass⁰ : isEmbedding eqClass⁰
+    isEmbedding-eqClass⁰ = injEmbedding isSetV⁰ (λ {u} {v} → inj u v)
+      where
+        inj : (u v : El⁰ x / R) → eqClass⁰ u ≡ eqClass⁰ v → u ≡ v
+        inj = SQ.elimProp (λ u → isPropΠ2 λ v _ → squash/ u v) λ a v p →
+          ∈eqClass⁰-≃ v a .fst (subst (elements x a ∈⁰_) p (invEq (∈eqClass⁰-≃ [ a ] a) refl))
 
 _/⁰_ : (x : V⁰ {ℓ}) → (El⁰ x → El⁰ x → Type ℓ) → V⁰ {ℓ}
 x /⁰ R = fromEmb (El⁰ x / R , eqClass⁰ x R , isEmbedding-eqClass⁰ x R)

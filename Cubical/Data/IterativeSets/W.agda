@@ -17,9 +17,9 @@ private
   variable
     ℓ : Level
 
-private
-  -- the graph of h as a set of ordered pairs
-  module _ (z : V⁰ {ℓ}) (h : El⁰ z → V⁰ {ℓ}) where
+-- the graph of h as a set of ordered pairs
+module _ (z : V⁰ {ℓ}) (h : El⁰ z → V⁰ {ℓ}) where
+  private
     graphElements : El⁰ z → V⁰ {ℓ}
     graphElements b = ⟨ elements z b , h b ⟩⁰
 
@@ -30,14 +30,15 @@ private
           (orderedPair⁰≡orderedPair⁰ {x = elements z b} {y = h b}
                                      {a = elements z b'} {b = h b'} .fst p .fst)
 
-    graphV⁰ : V⁰ {ℓ}
-    graphV⁰ = fromEmb E
-      where
-        E : Embedding (V⁰ {ℓ}) ℓ
-        E .fst = El⁰ z
-        E .snd .fst = graphElements
-        E .snd .snd = isEmbedding-graphElements
+  graphV⁰ : V⁰ {ℓ}
+  graphV⁰ = fromEmb E
+    where
+      E : Embedding (V⁰ {ℓ}) ℓ
+      E .fst = El⁰ z
+      E .snd .fst = graphElements
+      E .snd .snd = isEmbedding-graphElements
 
+private
   graphV⁰-inj : (z z' : V⁰ {ℓ}) (h : El⁰ z → V⁰ {ℓ}) (h' : El⁰ z' → V⁰ {ℓ})
               → graphV⁰ z h ≡ graphV⁰ z' h'
               → (b : El⁰ z) (b' : El⁰ z') → elements z b ≡ elements z' b' → h b ≡ h' b'
