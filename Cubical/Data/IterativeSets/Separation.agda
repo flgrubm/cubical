@@ -9,6 +9,7 @@ open import Cubical.Foundations.Structure using (⟨_⟩)
 open import Cubical.Foundations.Equiv
 open import Cubical.Functions.Embedding
 open import Cubical.Functions.Image
+open import Cubical.Functions.Logic using (⇔toPath)
 open import Cubical.Data.Sigma
 
 open import Cubical.Data.IterativeSets.Base
@@ -36,6 +37,22 @@ module _ (x : V⁰ {ℓ}) (P : El⁰ x → hProp ℓ) where
 
   sep⁰-⊆⁰ : sep⁰ ⊆⁰ x
   sep⁰-⊆⁰ = sub⁰-⊆⁰ {x = x} m
+
+  ∈sep⁰-elements-≃ : (a : El⁰ x) → (elements x a ∈⁰ sep⁰) ≃ ⟨ P a ⟩
+  ∈sep⁰-elements-≃ a = propBiimpl→Equiv (isProp∈⁰ {x = sep⁰}) (P a .snd)
+    (λ ((b , h) , q) → subst (λ c → ⟨ P c ⟩) (isEmbedding→Inj (isEmbedding-elements x) b a q) h)
+    (λ h → (a , h) , refl)
+
+opaque
+  isEmbedding-sep⁰ : (x : V⁰ {ℓ}) → isEmbedding (sep⁰ x)
+  isEmbedding-sep⁰ x = injEmbedding isSetV⁰ inj
+    where
+      inj : {P Q : El⁰ x → hProp _} → sep⁰ x P ≡ sep⁰ x Q → P ≡ Q
+      inj {P} {Q} p = funExt λ a → ⇔toPath {P = P a} {Q = Q a}
+        (λ h → ∈sep⁰-elements-≃ x Q a .fst
+          (≡V⁰-≃-≃V⁰ .fst p .fst _ (invEq (∈sep⁰-elements-≃ x P a) h)))
+        (λ h → ∈sep⁰-elements-≃ x P a .fst
+          (≡V⁰-≃-≃V⁰ .fst p .snd _ (invEq (∈sep⁰-elements-≃ x Q a) h)))
 
 -- the image of a map into x
 image⁰ : (x : V⁰ {ℓ}) {A : Type ℓ} → (A → El⁰ x) → V⁰ {ℓ}
