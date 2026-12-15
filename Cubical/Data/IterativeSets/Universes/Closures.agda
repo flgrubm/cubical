@@ -15,7 +15,9 @@ open import Cubical.Data.Unit using (Unit ; Unit*)
 open import Cubical.Data.Bool using (Bool ; Bool* ; false ; true)
 open import Cubical.Data.Empty as ⊥ using (⊥*)
 open import Cubical.Data.Nat using (ℕ ; zero ; suc ; ℕ*)
+open import Cubical.Data.W.W using (W ; sup-W)
 open import Cubical.Relation.Nullary using (¬_)
+open import Cubical.HITs.SetQuotients as SQ using (_/_ ; [_] ; eq/ ; squash/)
 
 open import Cubical.Data.IterativeMultisets.Base using (sup-∞ ; ≡V∞-≃-≡Equiv)
 open import Cubical.Data.IterativeSets.Base
@@ -34,6 +36,8 @@ open import Cubical.Data.IterativeSets.Sum
 open import Cubical.Data.IterativeSets.Identity
 open import Cubical.Data.IterativeSets.Fiber
 open import Cubical.Data.IterativeSets.Nat
+open import Cubical.Data.IterativeSets.Quotient
+open import Cubical.Data.IterativeSets.W
 
 private
   variable
@@ -202,6 +206,95 @@ lift-V⁰-fiber⁰ ℓ' {x} {y} f b =
   lift-V⁰-Σ⁰ ℓ' x (λ a → Id⁰ y (f a) b)
   ∙ cong (Σ⁰ (lift-V⁰ ℓ' x)) (funExt (λ a → lift-V⁰-Id⁰ ℓ' y (f (lowerEl⁰ ℓ' x a)) b))
 
+lift-V⁰-/⁰ : (ℓ' : Level) (x : V⁰ {ℓ}) (R : El⁰ x → El⁰ x → Type ℓ)
+           → lift-V⁰ ℓ' (x /⁰ R)
+             ≡ lift-V⁰ ℓ' x /⁰ (λ a b → Lift ℓ' (R (lowerEl⁰ ℓ' x a) (lowerEl⁰ ℓ' x b)))
+lift-V⁰-/⁰ {ℓ} ℓ' x@(sup-∞ _ _ , _) R =
+  sym (V⁰-ext (lift-V⁰ ℓ' x /⁰ R') (lift-V⁰ ℓ' (x /⁰ R)) e elts)
+  where
+    R' : El⁰ (lift-V⁰ ℓ' x) → El⁰ (lift-V⁰ ℓ' x) → Type (ℓ-max ℓ ℓ')
+    R' a b = Lift ℓ' (R (lowerEl⁰ ℓ' x a) (lowerEl⁰ ℓ' x b))
+
+    isom : Iso (El⁰ (lift-V⁰ ℓ' x) / R') (El⁰ x / R)
+    isom .Iso.fun = SQ.rec squash/ (λ a → [ lower a ]) (λ _ _ r → eq/ _ _ (lower r))
+    isom .Iso.inv = SQ.rec squash/ (λ a → [ lift a ]) (λ _ _ r → eq/ _ _ (lift r))
+    isom .Iso.sec = SQ.elimProp (λ _ → squash/ _ _) (λ _ → refl)
+    isom .Iso.ret = SQ.elimProp (λ _ → squash/ _ _) (λ _ → refl)
+
+    e : El⁰ (lift-V⁰ ℓ' x /⁰ R') ≃ El⁰ (lift-V⁰ ℓ' (x /⁰ R))
+    e = compEquiv (isoToEquiv isom) LiftEquiv
+
+    elts : (c : El⁰ (lift-V⁰ ℓ' x /⁰ R'))
+         → elements (lift-V⁰ ℓ' x /⁰ R') c ≡ elements (lift-V⁰ ℓ' (x /⁰ R)) (e .fst c)
+    elts c = V⁰-ext (elements (lift-V⁰ ℓ' x /⁰ R') c)
+                    (elements (lift-V⁰ ℓ' (x /⁰ R)) (e .fst c)) e' (λ _ → refl)
+      where
+        e' : fiber [_] c ≃ Lift ℓ' (fiber [_] (isom .Iso.fun c))
+        e' = compEquiv
+               (Σ-cong-equiv (invEquiv LiftEquiv)
+                  (λ _ → congEquiv (isoToEquiv isom)))
+               LiftEquiv
+
+lift-V⁰-W⁰ : (ℓ' : Level) (x : V⁰ {ℓ}) (y : El⁰ x → V⁰ {ℓ})
+           → lift-V⁰ ℓ' (W⁰ x y) ≡ W⁰ (lift-V⁰ ℓ' x) (lift-V⁰ ℓ' ∘ y ∘ lowerEl⁰ ℓ' x)
+lift-V⁰-W⁰ {ℓ} ℓ' x@(sup-∞ _ _ , _) y =
+  sym (V⁰-ext (W⁰ (lift-V⁰ ℓ' x) y') (lift-V⁰ ℓ' (W⁰ x y)) e elts)
+  where
+    y' : El⁰ (lift-V⁰ ℓ' x) → V⁰ {ℓ-max ℓ ℓ'}
+    y' = lift-V⁰ ℓ' ∘ y ∘ lowerEl⁰ ℓ' x
+
+    E : (a : El⁰ x) → El⁰ (lift-V⁰ ℓ' (y a)) ≃ El⁰ (y a)
+    E a = El⁰-lift-V⁰≃El⁰ ℓ' (y a)
+
+    lowerW : W (El⁰ (lift-V⁰ ℓ' x)) (El⁰ ∘ y') → W (El⁰ x) (El⁰ ∘ y)
+    lowerW (sup-W a g) = sup-W (lower a) (λ b → lowerW (g (invEq (E (lower a)) b)))
+
+    liftW : W (El⁰ x) (El⁰ ∘ y) → W (El⁰ (lift-V⁰ ℓ' x)) (El⁰ ∘ y')
+    liftW (sup-W a g) = sup-W (lift a) (λ b → liftW (g (E a .fst b)))
+
+    isom : Iso (W (El⁰ (lift-V⁰ ℓ' x)) (El⁰ ∘ y')) (W (El⁰ x) (El⁰ ∘ y))
+    isom .Iso.fun = lowerW
+    isom .Iso.inv = liftW
+    isom .Iso.sec = sec
+      where
+        sec : (w : W (El⁰ x) (El⁰ ∘ y)) → lowerW (liftW w) ≡ w
+        sec (sup-W a g) = cong (sup-W a) (funExt λ b →
+          cong (λ c → lowerW (liftW (g c))) (secEq (E a) b) ∙ sec (g b))
+    isom .Iso.ret = ret
+      where
+        ret : (w : W (El⁰ (lift-V⁰ ℓ' x)) (El⁰ ∘ y')) → liftW (lowerW w) ≡ w
+        ret (sup-W a g) = cong (sup-W a) (funExt λ b →
+          cong (λ c → liftW (lowerW (g c))) (retEq (E (lower a)) b) ∙ ret (g b))
+
+    e : El⁰ (W⁰ (lift-V⁰ ℓ' x) y') ≃ El⁰ (lift-V⁰ ℓ' (W⁰ x y))
+    e = compEquiv (isoToEquiv isom) LiftEquiv
+
+    elts : (w : El⁰ (W⁰ (lift-V⁰ ℓ' x) y'))
+         → elements (W⁰ (lift-V⁰ ℓ' x) y') w ≡ elements (lift-V⁰ ℓ' (W⁰ x y)) (e .fst w)
+    elts (sup-W a g) =
+      cong₂ ⟨_,_⟩⁰ (elements-lift-V⁰ ℓ' x a) graph≡
+      ∙ sym (lift-V⁰-orderedPair⁰ ℓ' (elements x (lower a)) (graphV⁰ (y (lower a)) h))
+      where
+        h : El⁰ (y (lower a)) → V⁰ {ℓ}
+        h b = elements (W⁰ x y) (lowerW (g (invEq (E (lower a)) b)))
+
+        graph≡ : graphV⁰ (y' a) (elements (W⁰ (lift-V⁰ ℓ' x) y') ∘ g)
+               ≡ lift-V⁰ ℓ' (graphV⁰ (y (lower a)) h)
+        graph≡ = V⁰-ext (graphV⁰ (y' a) (elements (W⁰ (lift-V⁰ ℓ' x) y') ∘ g))
+                        (lift-V⁰ ℓ' (graphV⁰ (y (lower a)) h))
+                        (compEquiv (E (lower a)) LiftEquiv) pairs≡
+          where
+            pairs≡ : (b : El⁰ (y' a))
+                   → ⟨ elements (y' a) b , elements (W⁰ (lift-V⁰ ℓ' x) y') (g b) ⟩⁰
+                     ≡ lift-V⁰ ℓ' ⟨ elements (y (lower a)) (E (lower a) .fst b)
+                                  , h (E (lower a) .fst b) ⟩⁰
+            pairs≡ b =
+              cong₂ ⟨_,_⟩⁰ (elements-lift-V⁰ ℓ' (y (lower a)) b)
+                           (elts (g b) ∙ cong (λ c → lift-V⁰ ℓ' (elements (W⁰ x y) (lowerW (g c))))
+                                              (sym (retEq (E (lower a)) b)))
+              ∙ sym (lift-V⁰-orderedPair⁰ ℓ' (elements (y (lower a)) (E (lower a) .fst b))
+                                             (h (E (lower a) .fst b)))
+
 -- raising commutes with the von Neumann natural numbers
 
 lift-V⁰-suc⁰ : (ℓ' : Level) (x : V⁰ {ℓ}) → lift-V⁰ ℓ' (suc⁰ x) ≡ suc⁰ (lift-V⁰ ℓ' x)
@@ -323,3 +416,30 @@ Id⁰-∈⁰-universe⁰ {ℓ} a b (x , p) = subst P p (base x) a b
 fiber⁰-∈⁰-universe⁰ : {X Y : V⁰} (f : El⁰ X → El⁰ Y) (b : El⁰ Y)
                     → X ∈⁰ universe⁰ {ℓ} → Y ∈⁰ universe⁰ → fiber⁰ f b ∈⁰ universe⁰
 fiber⁰-∈⁰-universe⁰ f b hX hY = Σ⁰-∈⁰-universe⁰ hX (λ a → Id⁰-∈⁰-universe⁰ (f a) b hY)
+
+/⁰-∈⁰-universe⁰ : {X : V⁰} (R : El⁰ X → El⁰ X → Type ℓ)
+                → X ∈⁰ universe⁰ {ℓ} → (X /⁰ (λ a b → Lift (ℓ-suc ℓ) (R a b))) ∈⁰ universe⁰
+/⁰-∈⁰-universe⁰ {ℓ} R (x , p) = subst P p (base x) R
+  where
+    P : V⁰ {ℓ-suc ℓ} → Type (ℓ-suc (ℓ-suc ℓ))
+    P Z = (R : El⁰ Z → El⁰ Z → Type ℓ) → (Z /⁰ (λ a b → Lift (ℓ-suc ℓ) (R a b))) ∈⁰ universe⁰
+
+    base : (x : V⁰ {ℓ}) → P (lift-V⁰ (ℓ-suc ℓ) x)
+    base x@(sup-∞ _ _ , _) R =
+      x /⁰ (λ a b → R (lift a) (lift b)) ,
+      lift-V⁰-/⁰ (ℓ-suc ℓ) x (λ a b → R (lift a) (lift b))
+
+W⁰-∈⁰-universe⁰ : {X : V⁰} {Y : El⁰ X → V⁰}
+                → X ∈⁰ universe⁰ {ℓ} → ((a : El⁰ X) → Y a ∈⁰ universe⁰)
+                → W⁰ X Y ∈⁰ universe⁰
+W⁰-∈⁰-universe⁰ {ℓ} {Y = Y} (x , p) = subst P p (base x) Y
+  where
+    P : V⁰ {ℓ-suc ℓ} → Type (ℓ-suc (ℓ-suc ℓ))
+    P Z = (Y : El⁰ Z → V⁰ {ℓ-suc ℓ}) → ((a : El⁰ Z) → Y a ∈⁰ universe⁰)
+        → W⁰ Z Y ∈⁰ universe⁰
+
+    base : (x : V⁰ {ℓ}) → P (lift-V⁰ (ℓ-suc ℓ) x)
+    base x@(sup-∞ _ _ , _) Y hY =
+      W⁰ x (λ a → hY (lift a) .fst) ,
+      lift-V⁰-W⁰ (ℓ-suc ℓ) x (λ a → hY (lift a) .fst)
+      ∙ cong (W⁰ (lift-V⁰ (ℓ-suc ℓ) x)) (funExt (λ a → hY a .snd))
