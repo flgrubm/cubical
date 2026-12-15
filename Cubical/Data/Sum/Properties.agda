@@ -130,6 +130,22 @@ isProp⊎ _ _ AB⊥ (inl x) (inr y) = ⊥.rec (AB⊥ x y)
 isProp⊎ _ _ AB⊥ (inr x) (inl y) = ⊥.rec (AB⊥ y x)
 isProp⊎ _ propB _ (inr x) (inr y) i = inr (propB x y i)
 
+isOfHLevelDisjoint⊎ : (n : HLevel) → isOfHLevel (suc n) A → isOfHLevel (suc n) B
+                    → (A → B → ⊥) → isOfHLevel (suc n) (A ⊎ B)
+isOfHLevelDisjoint⊎ zero = isProp⊎
+isOfHLevelDisjoint⊎ (suc n) lA lB _ = isOfHLevel⊎ n lA lB
+
+fiber⊎Iso : {X : Type ℓc} (f : A ⊎ B → X) (x : X)
+          → Iso (fiber f x) (fiber (f ∘ inl) x ⊎ fiber (f ∘ inr) x)
+fiber⊎Iso f x .fun (inl a , p) = inl (a , p)
+fiber⊎Iso f x .fun (inr b , p) = inr (b , p)
+fiber⊎Iso f x .inv (inl (a , p)) = inl a , p
+fiber⊎Iso f x .inv (inr (b , p)) = inr b , p
+fiber⊎Iso f x .sec (inl _) = refl
+fiber⊎Iso f x .sec (inr _) = refl
+fiber⊎Iso f x .ret (inl _ , _) = refl
+fiber⊎Iso f x .ret (inr _ , _) = refl
+
 isSet⊎ : isSet A → isSet B → isSet (A ⊎ B)
 isSet⊎ = isOfHLevel⊎ 0
 

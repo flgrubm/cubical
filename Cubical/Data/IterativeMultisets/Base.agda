@@ -8,13 +8,11 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Function
 open import Cubical.Foundations.Equiv
 open import Cubical.Foundations.Isomorphism
-open import Cubical.Foundations.Transport
 
 open import Cubical.Relation.Nullary using (¬_)
 open import Cubical.Data.Sigma
 open import Cubical.Functions.Fibration
 open import Cubical.Functions.Embedding
-open import Cubical.Foundations.Univalence
 open import Cubical.Data.W.W
 
 open import Cubical.Data.Empty as ⊥ using (⊥*)
@@ -90,20 +88,8 @@ Iso-≡V∞-≡Fib' {x = sup-∞ x α} {y = sup-∞ y β} .Iso.ret p =
 ≡V∞-≃-≃Fib : (x ≡ y) ≃ ((index x , elements x) ≃Fib (index y , elements y))
 ≡V∞-≃-≃Fib = compEquiv ≡V∞-≃-≡Fib (invEquiv (FibrationIP _ _))
 
-_≡Equiv_ : {B : Type ℓ} (f g : Fibration B ℓ') → Type (ℓ-max ℓ ℓ')
-f ≡Equiv g = Σ[ e ∈ f .fst ≃ g .fst ] f .snd ≡ (g .snd ∘ e .fst)
-
-_≡Transp_ : {B : Type ℓ} (f g : Fibration B ℓ') → Type (ℓ-max ℓ (ℓ-suc ℓ'))
-f ≡Transp g = Σ[ p ∈ f .fst ≡ g .fst ] f .snd ≡ (g .snd ∘ transport p)
-
-≡V∞-≃-≡Transp : {ℓ : Level} {x y : V∞ {ℓ}} →
-                   (x ≡ y) ≃ ((index x , elements x) ≡Transp (index y , elements y))
-≡V∞-≃-≡Transp {ℓ} {x} {y} =
-  compEquiv (compEquiv ≡V∞-≃-≡Fib (invEquiv (ΣPathTransport≃PathΣ _ _)))
-            (pathToEquiv (Σ-cong-snd (λ p → transport→≡∘ (elements x) (elements y) p)))
-
 ≡V∞-≃-≡Equiv : (x ≡ y) ≃ ((index x , elements x) ≡Equiv (index y , elements y))
-≡V∞-≃-≡Equiv = compEquiv ≡V∞-≃-≡Transp (Σ-cong-equiv-fst univalence)
+≡V∞-≃-≡Equiv = ≡V∞-≃-≡Fib ∙ₑ Fibration≡≃≡Equiv _ _
 
 -- examples
 

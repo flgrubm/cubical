@@ -3,8 +3,6 @@ module Cubical.Data.IterativeMultisets.Properties where
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Function
 open import Cubical.Foundations.Equiv
-open import Cubical.Foundations.Equiv.Fiberwise
-open import Cubical.Foundations.HLevels
 open import Cubical.Functions.Embedding
 open import Cubical.Functions.FunExtEquiv
 open import Cubical.Data.Sigma
@@ -49,9 +47,4 @@ lift-V∞-inj : (ℓ' : Level) (x y : V∞ {ℓ}) → lift-V∞ ℓ' x ≡ lift-
 lift-V∞-inj ℓ' x y = invEq (≡V∞-≃-≡lift-V∞ ℓ' x y)
 
 isEmbedding-lift-V∞ : (ℓ' : Level) → isEmbedding (lift-V∞ {ℓ} ℓ')
-isEmbedding-lift-V∞ {ℓ} ℓ' x y =
-  isContrToUniv (λ x y → lift-V∞ ℓ' x ≡ lift-V∞ ℓ' y) (cong (lift-V∞ ℓ')) isContrTotal
-  where
-    isContrTotal : (x : V∞ {ℓ}) → isContr (Σ[ y ∈ V∞ {ℓ} ] lift-V∞ ℓ' x ≡ lift-V∞ ℓ' y)
-    isContrTotal x =
-      isOfHLevelRespectEquiv 0 (Σ-cong-equiv-snd (≡V∞-≃-≡lift-V∞ ℓ' x)) (isContrSingl x)
+isEmbedding-lift-V∞ ℓ' = pathsEquiv→isEmbedding λ x y → invEquiv (≡V∞-≃-≡lift-V∞ ℓ' x y)
