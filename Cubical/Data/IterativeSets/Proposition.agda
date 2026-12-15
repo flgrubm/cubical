@@ -34,6 +34,10 @@ prop⁰ {ℓ} P = fromEmb E
 El⁰prop⁰IsProp : {P : hProp ℓ} → El⁰ (prop⁰ P) ≡ ⟨ P ⟩
 El⁰prop⁰IsProp = refl
 
+opaque
+  isEmbedding-prop⁰ : isEmbedding (prop⁰ {ℓ})
+  isEmbedding-prop⁰ = injEmbedding isSetV⁰ (λ p → Σ≡Prop (λ _ → isPropIsProp) (cong El⁰ p))
+
 ∥_∥⁰ : V⁰ {ℓ} → V⁰ {ℓ}
 ∥ x ∥⁰ = prop⁰ (∥ El⁰ x ∥₁ , squash₁)
 
