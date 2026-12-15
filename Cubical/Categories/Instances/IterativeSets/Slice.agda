@@ -19,7 +19,9 @@ open import Cubical.Categories.Instances.Functors
 open import Cubical.Categories.Instances.Slice.Base
 open import Cubical.Categories.Limits.Terminal
 open import Cubical.Categories.Limits.BinProduct
+open import Cubical.Categories.Limits.Equalizer
 open import Cubical.Categories.Limits.Pullback
+open import Cubical.Categories.Limits.Finite
 
 open import Cubical.Data.IterativeSets.Base
 open import Cubical.Data.IterativeSets.Sigma
@@ -81,6 +83,28 @@ module _ (a : V⁰ {ℓ}) where
           (λ _ → isProp× (isSetHom (SliceCat 𝒱 a) _ _) (isSetHom (SliceCat 𝒱 a) _ _))
           (SliceHom-≡-intro' 𝒱 a (funExt λ c → Σ≡Prop (λ _ → isSetEl⁰ z _ _)
             (ΣPathP (funExt⁻ (cong S-hom p) c , funExt⁻ (cong S-hom q) c))))
+
+  open Equalizer
+
+  Equalizers𝒱/ : Equalizers (SliceCat 𝒱 a)
+  Equalizers𝒱/ {x = sliceob {x} f} {y = sliceob {y} g} (slicehom s₁ _) (slicehom s₂ _) = eq
+    where
+      eq : Equalizer (SliceCat 𝒱 a) _ _
+      eq .eqOb = sliceob {S-ob = equalizer⁰ x y s₁ s₂} λ c → f (c .fst)
+      eq .eqIncl = slicehom fst refl
+      eq .eqCommutes = SliceHom-≡-intro' 𝒱 a (funExt snd)
+      eq .univProp (slicehom h d) H =
+        (slicehom (λ c → h c , funExt⁻ (cong S-hom H) c) d , SliceHom-≡-intro' 𝒱 a refl) ,
+        λ (u , p) → Σ≡Prop (λ _ → isSetHom (SliceCat 𝒱 a) _ _)
+          (SliceHom-≡-intro' 𝒱 a (funExt λ c → Σ≡Prop (λ _ → isSetEl⁰ y _ _)
+            (funExt⁻ (cong S-hom p) c)))
+
+  open FinitelyComplete
+
+  FinitelyComplete𝒱/ : FinitelyComplete (SliceCat 𝒱 a)
+  FinitelyComplete𝒱/ .terminal = Terminal𝒱/
+  FinitelyComplete𝒱/ .binProducts = BinProducts𝒱/
+  FinitelyComplete𝒱/ .equalizers = Equalizers𝒱/
 
   -- slices are families
   DiscreteEl⁰ : Category ℓ ℓ
